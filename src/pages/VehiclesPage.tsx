@@ -72,6 +72,11 @@ export default function VehiclesPage() {
   }, [load])
 
   const brands = useMemo(() => [...new Set(rows.map((r) => r.brand ?? '').filter(Boolean))].sort(), [rows])
+  // 位置下拉：启用的，加上停用了但还有车在库的（不做了的二级代理清完车就不再出现）
+  const locOptions = useMemo(() => {
+    const stocked = new Set(rows.filter((r) => r.stock_status === 'In Stock').map((r) => r.current_location ?? ''))
+    return locations.filter((l) => l.active || stocked.has(l.name) || l.name === loc).map((l) => ({ value: l.name, label: l.name }))
+  }, [rows, locations, loc])
   // 品名、型号下拉跟着类别、品牌走：选了品牌就只列这个品牌的；型号还跟着品名走（自卸车和自卸车U斗型号一样，靠品名分）
   const nameRows = useMemo(() => rows.filter((r) => inCatBrand(r, cat, brand)), [rows, cat, brand])
   const modelRows = useMemo(() => nameRows.filter((r) => !name || nameOf(r) === name), [nameRows, name])
@@ -306,7 +311,7 @@ export default function VehiclesPage() {
           showSearch={{ optionFilterProp: 'label' }}
           value={loc || undefined}
           onChange={(v?: string) => setParam('loc', v)}
-          options={locations.map((l) => ({ value: l.name, label: l.name }))}
+          options={locOptions}
         />
         <Select
           allowClear

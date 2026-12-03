@@ -14,7 +14,7 @@ FET AUTO 车辆进出库和库存的网页版，代替原来的 Excel「2026销�
   - 导入 BOE 表（管理员、录入员）：上传报关的 Excel，按「大架号」列对上系统里的车，有完税 BOE 号的改成已完税，只有保税仓 BOE 号的记下来（还没完税的记为未缴纳）；先预览每台车会怎么改、可以导出核对清单，再确认更新；只补不清，系统里没有的车不新建。同一台车出现几次（先进保税仓、后来交税）按日期晚的算
 - **库存报表**：乘用车 / 重型车辆 / 其他 / 按位置，单价（美元）和金额，可以按品名、型号、颜色筛
 - **流水**：按日期、操作、状态、类别、品名、型号、颜色、位置筛选
-- **基础资料**：位置、下拉选项、产品与单价
+- **基础资料**：位置（不做了的二级代理关掉「启用」就不再出现在下拉框和列表里；完全没有记录的位置才能删）、下拉选项、产品与单价
 - **用户与权限**（管理员）：邀请、改角色、停用、重设密码、删除注册错的账号
 
 每个列表都能导出 Excel，导出的是当前筛出来的内容，文件名带上位置等筛选条件（按分部、代理分别导出时好分）；库存报表在「按位置」里选了一个位置，就只导出这个位置。
@@ -36,7 +36,7 @@ FET AUTO 车辆进出库和库存的网页版，代替原来的 Excel「2026销�
 - `movements`：流水，INBOUND / SOLD / TRANSFER，ACTIVE / VOID
 - `products`：产品编码和单价；`locations`：位置；`catalog_options`：下拉选项
 - `vehicle_locks`：锁车记录，一台车同时只能有一条 ACTIVE；RELEASED 是手动解锁、SOLD 是卖出后自动结束（`movements` 上的触发器 `close_lock_on_sale`）
-- 视图 `vehicle_stock`（每台车的库存和当前位置，带当前的锁车 `lock_*`）、`vehicle_lock_list`（锁车记录带车和位置）、`stock_report`、`stock_by_location`、`movement_log`
+- 视图 `vehicle_stock`（每台车的库存和当前位置，带当前的锁车 `lock_*`）、`vehicle_lock_list`（锁车记录带车和位置）、`location_usage`（每个位置在库几台、多少条记录）、`stock_report`、`stock_by_location`、`movement_log`
 - 写数据都通过函数：`submit_inbound`、`submit_sale`、`submit_transfer`、`void_movement`、`update_vehicle`、`import_boe`、`lock_vehicle`、`update_vehicle_lock`、`release_vehicle_lock` 等，只有启用中的管理员、录入员能调用；读数据要是启用中的用户（RLS）
 
 改了表、视图或函数以后重新生成 `src/lib/database.types.ts`。函数参数变了不能 `create or replace`，旧版挪到 `staging` schema 留底（不在接口上），新版放 `public`。

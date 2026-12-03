@@ -1,7 +1,8 @@
-import { PlusOutlined } from '@ant-design/icons'
-import { App, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { App, Button, Card, Checkbox, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { CategoryTag } from '../components/Tags'
 import LinkButton from '../components/LinkButton'
 import { useAuth } from '../lib/auth'
@@ -16,14 +17,30 @@ import type { Location, Product } from '../lib/supabase'
 
 // ---------------- 位置 ----------------
 
+type LocationUsage = { in_stock: number; records: number }
+
 function LocationsTab() {
   const t = useT()
   const { message } = App.useApp()
   const { canWrite } = useAuth()
   const { locations, reload } = useRefData()
+  const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  const [showInactive, setShowInactive] = useState(false)
+  const [usage, setUsage] = useState<Record<string, LocationUsage> | null>(null)
   const [form] = Form.useForm<{ name: string; kind: string }>()
+
+  // 每个位置在库几台、有多少条记录（决定能不能删）
+  const loadUsage = useCallback(async () => {
+    const { data } = await supabase.from('location_usage').select('*')
+    const m: Record<string, LocationUsage> = {}
+    for (const r of data ?? []) if (r.name) m[r.name] = { in_stock: r.in_stock ?? 0, records: r.records ?? 0 }
+    setUsage(m)
+  }, [])
+  useEffect(() => {
+    void loadUsage()
+  }, [loadUsage])
 
   const save = async (name: string, kind: string, active: boolean) => {
     setBusy(name)
@@ -50,8 +67,33 @@ function LocationsTab() {
     }
   }
 
+  const remove = async (name: string) => {
+    setBusy(name)
+    const { error } = await supabase.rpc('delete_location', { p_name: name })
+    setBusy(null)
+    if (error) return message.error(errorText(error))
+    message.success(t('已删除'))
+    await Promise.all([reload(), loadUsage()])
+  }
+
+  const inactiveCount = locations.filter((l) => !l.active).length
+  const shown = showInactive ? locations : locations.filter((l) => l.active)
+  const usageOf = (name: string): LocationUsage => usage?.[name] ?? { in_stock: 0, records: 0 }
+
   const columns: ColumnsType<Location> = [
-    { title: t('位置名称'), dataIndex: 'name', render: (v: string, r) => (r.active ? v : <Typography.Text delete>{v}</Typography.Text>) },
+    {
+      title: t('位置名称'),
+      dataIndex: 'name',
+      render: (v: string, r) =>
+        r.active ? (
+          v
+        ) : (
+          <Space size={6}>
+            <Typography.Text delete>{v}</Typography.Text>
+            <Tag>{t('已停用')}</Tag>
+          </Space>
+        ),
+    },
     {
       title: t('类型'),
       dataIndex: 'kind',
@@ -71,6 +113,26 @@ function LocationsTab() {
         ),
     },
     {
+      title: t('在库'),
+      key: 'in_stock',
+      width: 90,
+      align: 'right',
+      render: (_: unknown, r) => {
+        const n = usageOf(r.name).in_stock
+        return n > 0 ? <LinkButton onClick={() => navigate(`/vehicles?loc=${encodeURIComponent(r.name)}`)}>{n}</LinkButton> : <span className="hint">0</span>
+      },
+    },
+    {
+      title: t('记录'),
+      key: 'records',
+      width: 90,
+      align: 'right',
+      render: (_: unknown, r) => {
+        const n = usageOf(r.name).records
+        return n > 0 ? n : <span className="hint">0</span>
+      },
+    },
+    {
       title: t('启用'),
       dataIndex: 'active',
       width: 90,
@@ -78,21 +140,48 @@ function LocationsTab() {
         <Switch size="small" checked={v} disabled={!canWrite} loading={busy === r.name} onChange={(on) => void save(r.name, r.kind, on)} />
       ),
     },
+    ...(canWrite
+      ? [
+          {
+            title: '',
+            key: 'op',
+            width: 60,
+            render: (_: unknown, r: Location) =>
+              // 有记录的位置不能删（流水里记的是名称），只能停用；所以只给没记录的显示删除
+              usage && usageOf(r.name).records === 0 ? (
+                <Popconfirm
+                  title={t('删除位置 {name}？', { name: r.name })}
+                  okText={t('删除')}
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => void remove(r.name)}
+                >
+                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={t('删除')} loading={busy === r.name} />
+                </Popconfirm>
+              ) : null,
+          },
+        ]
+      : []),
   ]
 
   return (
     <>
       <div className="tab-head">
         <Typography.Text type="secondary">
-          {t('入库、调拨时可选的位置。停用的位置不再出现在下拉框里，已有的记录不受影响。位置名称不能改，因为流水里记的是名称。')}
+          {t('入库、调拨时可选的位置。不做了的二级代理把「启用」关掉就行：不再出现在下拉框和这个列表里，已有的记录不受影响。完全没有记录的位置才能删。位置名称不能改，因为流水里记的是名称。')}
         </Typography.Text>
-        {canWrite && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-            {t('新增位置')}
-          </Button>
-        )}
+        <Space wrap>
+          <Checkbox checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}>
+            {t('显示已停用的')}
+            {inactiveCount ? ` (${inactiveCount})` : ''}
+          </Checkbox>
+          {canWrite && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+              {t('新增位置')}
+            </Button>
+          )}
+        </Space>
       </div>
-      <Table<Location> rowKey="name" size="small" columns={columns} dataSource={locations} pagination={false} />
+      <Table<Location> rowKey="name" size="small" columns={columns} dataSource={shown} pagination={false} />
       <Modal open={adding} title={t('新增位置')} okText={t('添加')} onOk={() => form.submit()} onCancel={() => setAdding(false)} destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={add} initialValues={{ kind: 'branch' }} preserve={false}>
           <Form.Item name="name" label={t('位置名称')} rules={[{ required: true, whitespace: true, message: t('请填位置名称') }]}>

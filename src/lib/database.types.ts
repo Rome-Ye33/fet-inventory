@@ -262,6 +262,10 @@ export type Database = {
         Row: { last_date: string | null; name: string | null; times: number | null }
         Relationships: []
       }
+      location_usage: {
+        Row: { in_stock: number | null; name: string | null; records: number | null }
+        Relationships: []
+      }
       movement_log: {
         Row: {
           action: string | null
@@ -384,6 +388,7 @@ export type Database = {
       }
     }
     Functions: {
+      delete_location: { Args: { p_name: string }; Returns: undefined }
       add_catalog_option: { Args: { p_list: string; p_value: string }; Returns: undefined }
       lock_vehicle: {
         Args: {
