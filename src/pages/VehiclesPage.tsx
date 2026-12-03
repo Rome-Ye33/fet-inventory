@@ -6,11 +6,11 @@ import { useSearchParams } from 'react-router-dom'
 import BoeImportModal from '../components/BoeImportModal'
 import LinkButton from '../components/LinkButton'
 import ModelSelect, { colorOf, modelOf, nameOf } from '../components/ModelSelect'
-import { CategoryTag, CustomsTag, ExcludedTag, StockStatusTag } from '../components/Tags'
+import { CategoryTag, CustomsTag, ExcludedTag, LockTag, StockStatusTag } from '../components/Tags'
 import VehicleDrawer from '../components/VehicleDrawer'
 import { useAuth } from '../lib/auth'
 import { exportXlsx, xlsxName } from '../lib/excel'
-import { todayAccra } from '../lib/format'
+import { todayAccra, withCurrency } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { CATEGORIES, CATEGORY_LABEL, STOCK_STATUS_LABEL } from '../lib/labels'
 import { useRefData } from '../lib/refdata'
@@ -45,6 +45,7 @@ export default function VehiclesPage() {
   const color = params.get('color') ?? ''
   const customs = params.get('customs') ?? ''
   const boe = params.get('boe') ?? ''
+  const lock = params.get('lock') ?? ''
   const q = (params.get('q') ?? '').trim().toUpperCase()
 
   const update = (changes: Record<string, string | undefined>) => {
@@ -115,15 +116,17 @@ export default function VehiclesPage() {
         if (color && colorOf(r) !== color) return false
         if (customs && r.customs_status !== customs) return false
         if (boe && r.boe_no !== boe && r.bonded_boe_no !== boe) return false
+        if (lock === '1' && !r.lock_id) return false
+        if (lock === '0' && r.lock_id) return false
         if (q) {
-          const hay = [r.vin, r.brand, r.product_name, r.model, r.color, r.product_code, r.boe_no, r.bonded_boe_no, r.remark, r.review_note, r.current_location]
+          const hay = [r.vin, r.brand, r.product_name, r.model, r.color, r.product_code, r.boe_no, r.bonded_boe_no, r.lock_customer, r.lock_salesperson, r.remark, r.review_note, r.current_location]
             .join(' ')
             .toUpperCase()
           if (!hay.includes(q)) return false
         }
         return true
       }),
-    [rows, review, status, loc, cat, brand, name, model, color, customs, boe, q],
+    [rows, review, status, loc, cat, brand, name, model, color, customs, boe, lock, q],
   )
 
   // 文件名带上筛选条件（位置、状态等），按分部、代理分别导出时好分
@@ -139,6 +142,7 @@ export default function VehiclesPage() {
       color,
       customs ? t(customs) : '',
       boe,
+      lock === '1' ? t('已锁车') : lock === '0' ? t('没锁车') : '',
       todayAccra(),
     )
 
@@ -160,6 +164,12 @@ export default function VehiclesPage() {
           [t('报关状态')]: r.customs_status ? t(r.customs_status) : '',
           [t('完税 BOE 号')]: r.boe_no,
           [t('保税仓 BOE 号')]: r.bonded_boe_no,
+          [t('锁给客户')]: r.lock_customer,
+          [t('业务员')]: r.lock_salesperson,
+          [t('付款方式')]: r.lock_payment_type ? t(r.lock_payment_type) : '',
+          [t('是否给钱')]: r.lock_id ? (r.lock_paid ? t('给了') : t('还没给')) : '',
+          [t('金额')]: r.lock_amount,
+          [t('币种')]: r.lock_id ? r.lock_currency : '',
           [t('入库日期')]: r.inbound_date,
           [t('入库位置')]: r.initial_location,
           [t('最后销售日期')]: r.last_sold_date,
@@ -210,6 +220,22 @@ export default function VehiclesPage() {
           {r.excluded && <ExcludedTag />}
         </Space>
       ),
+    },
+    {
+      title: t('锁车'),
+      key: 'lock',
+      width: 200,
+      render: (_, r) =>
+        r.lock_id ? (
+          <div>
+            <LockTag customer={r.lock_customer} />
+            <div className="hint">
+              {[r.lock_salesperson, r.lock_payment_type ? t(r.lock_payment_type) : '', `${r.lock_paid ? t('给了') : t('还没给')} ${withCurrency(r.lock_amount, r.lock_currency)}`.trim()]
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          </div>
+        ) : null,
     },
     { title: t('报关状态'), dataIndex: 'customs_status', width: 96, render: (v: string) => <CustomsTag value={v} /> },
     { title: t('完税 BOE 号'), dataIndex: 'boe_no', width: 150, ellipsis: true },
@@ -320,6 +346,17 @@ export default function VehiclesPage() {
             </div>
           )}
         />
+        <Select
+          allowClear
+          placeholder={t('锁车')}
+          style={{ width: 110 }}
+          value={lock || undefined}
+          onChange={(v?: string) => setParam('lock', v)}
+          options={[
+            { value: '1', label: t('已锁车') },
+            { value: '0', label: t('没锁车') },
+          ]}
+        />
         <Checkbox checked={review} onChange={(e) => setParam('review', e.target.checked ? '1' : undefined)}>
           {t('只看待核实')}
         </Checkbox>
@@ -334,7 +371,7 @@ export default function VehiclesPage() {
         loading={loading}
         columns={columns}
         dataSource={shown}
-        scroll={{ x: 1810 }}
+        scroll={{ x: 2010 }}
         pagination={{ defaultPageSize: 50, pageSizeOptions: [20, 50, 100, 200], showSizeChanger: true }}
         rowClassName={(r) => (r.stock_status === 'Void' ? 'row-void' : '')}
       />

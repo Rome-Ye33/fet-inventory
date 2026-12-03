@@ -136,6 +136,63 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_locks: {
+        Row: {
+          amount: number | null
+          currency: string
+          customer: string
+          id: number
+          locked_at: string
+          locked_by: string | null
+          paid: boolean
+          payment_type: string | null
+          release_reason: string | null
+          released_at: string | null
+          released_by: string | null
+          remark: string | null
+          salesperson: string | null
+          status: string
+          updated_at: string
+          vehicle_id: number
+        }
+        Insert: {
+          amount?: number | null
+          currency?: string
+          customer: string
+          id?: never
+          locked_at?: string
+          locked_by?: string | null
+          paid?: boolean
+          payment_type?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          remark?: string | null
+          salesperson?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id: number
+        }
+        Update: {
+          amount?: number | null
+          currency?: string
+          customer?: string
+          id?: never
+          locked_at?: string
+          locked_by?: string | null
+          paid?: boolean
+          payment_type?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          remark?: string | null
+          salesperson?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id?: number
+        }
+        Relationships: []
+      }
       vehicles: {
         Row: {
           boe_no: string | null
@@ -259,6 +316,35 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_lock_list: {
+        Row: {
+          amount: number | null
+          brand: string | null
+          category: string | null
+          color: string | null
+          currency: string | null
+          current_location: string | null
+          customer: string | null
+          id: number | null
+          locked_at: string | null
+          locked_by_name: string | null
+          model: string | null
+          paid: boolean | null
+          payment_type: string | null
+          product_name: string | null
+          release_reason: string | null
+          released_at: string | null
+          released_by_name: string | null
+          remark: string | null
+          salesperson: string | null
+          status: string | null
+          stock_status: string | null
+          updated_at: string | null
+          vehicle_id: number | null
+          vin: string | null
+        }
+        Relationships: []
+      }
       vehicle_stock: {
         Row: {
           boe_no: string | null
@@ -274,6 +360,15 @@ export type Database = {
           initial_location: string | null
           initial_qty: number | null
           last_sold_date: string | null
+          lock_amount: number | null
+          lock_currency: string | null
+          lock_customer: string | null
+          lock_id: number | null
+          lock_paid: boolean | null
+          lock_payment_type: string | null
+          lock_remark: string | null
+          lock_salesperson: string | null
+          locked_at: string | null
           model: string | null
           price_usd: number | null
           product_code: string | null
@@ -290,6 +385,33 @@ export type Database = {
     }
     Functions: {
       add_catalog_option: { Args: { p_list: string; p_value: string }; Returns: undefined }
+      lock_vehicle: {
+        Args: {
+          p_amount?: number
+          p_currency?: string
+          p_customer: string
+          p_paid?: boolean
+          p_payment_type?: string
+          p_remark?: string
+          p_salesperson?: string
+          p_vin: string
+        }
+        Returns: number
+      }
+      release_vehicle_lock: { Args: { p_id: number; p_reason?: string }; Returns: undefined }
+      update_vehicle_lock: {
+        Args: {
+          p_amount?: number
+          p_currency?: string
+          p_customer: string
+          p_id: number
+          p_paid?: boolean
+          p_payment_type?: string
+          p_remark?: string
+          p_salesperson?: string
+        }
+        Returns: undefined
+      }
       import_boe: { Args: { p_rows: Json }; Returns: Json }
       list_invites: {
         Args: never

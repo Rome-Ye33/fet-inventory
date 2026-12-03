@@ -21,6 +21,12 @@ export function usd(v: unknown): string {
   return '$ ' + money(v, 0)
 }
 
+/** 带币种的金额（锁车给了多少钱）：GHS 45,350.00 */
+export function withCurrency(amount: unknown, currency: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount === '') return ''
+  return `${currency ?? ''} ${money(amount)}`.trim()
+}
+
 /** 四舍五入到分 */
 export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100

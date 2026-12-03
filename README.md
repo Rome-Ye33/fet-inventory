@@ -8,6 +8,7 @@ FET AUTO 车辆进出库和库存的网页版，代替原来的 Excel「2026销�
 - **录入**（管理员、录入员）：和 Excel Dashboard 一样分四块
   - 入库：车架号、类别、品牌、品名、型号、颜色、位置、报关状态、保税仓 / 完税 BOE 号（可选）；产品编码自动生成（类别 + 品牌 + 品名 + 颜色一样就是同一个编码，没有的按 FETV / FETH / FETO 顺延）；新的品牌、品名、型号、颜色自动加进下拉选项
   - 销售、调拨：车架号输后几位就能找到车，看到车在哪、还在不在库
+  - 锁车：客户定了车先锁住，记下锁给谁、业务员、全款 / 分期 / 挂账、给没给钱、多少钱（GHS / 美元）；下面列出锁着的车在哪、锁给谁，可以修改、解锁。锁着的车还在库存里，卖出后锁车记录自动结束（触发器）。车辆查询、详情里也能看到锁车，可以只看锁车的
   - 作废：按车架号或流水号找到流水作废，要写原因；作废入库会把这台车之后的销售、调拨一起作废
 - **车辆查询**：按状态、类别、位置、品牌、品名、型号、颜色、报关状态、BOE 号筛选（品名、型号、颜色的下拉一级级跟着前面选的走：选了品牌只列这个品牌的品名，选了品名只列这个品名的型号；前面换了，对不上的自动清掉。自卸车和自卸车U斗型号一样，用品名分），点车架号看详情和出入库记录，可以改型号、报关状态、保税仓 / 完税 BOE 号、备注、待核实说明（比如交完税改成已完税、填上 BOE 号）
   - 导入 BOE 表（管理员、录入员）：上传报关的 Excel，按「大架号」列对上系统里的车，有完税 BOE 号的改成已完税，只有保税仓 BOE 号的记下来（还没完税的记为未缴纳）；先预览每台车会怎么改、可以导出核对清单，再确认更新；只补不清，系统里没有的车不新建。同一台车出现几次（先进保税仓、后来交税）按日期晚的算
@@ -34,8 +35,9 @@ FET AUTO 车辆进出库和库存的网页版，代替原来的 Excel「2026销�
 - `vehicles`：一台车一行（车架号唯一）；`excluded` 是不计库存的车（导入时核对不上的），`review_note` 是待核实说明，`boe_no` 是完税 BOE 号、`bonded_boe_no` 是保税仓 BOE 号（报关单号，一个 BOE 可以对应几台车）
 - `movements`：流水，INBOUND / SOLD / TRANSFER，ACTIVE / VOID
 - `products`：产品编码和单价；`locations`：位置；`catalog_options`：下拉选项
-- 视图 `vehicle_stock`（每台车的库存和当前位置）、`stock_report`、`stock_by_location`、`movement_log`
-- 写数据都通过函数：`submit_inbound`、`submit_sale`、`submit_transfer`、`void_movement`、`update_vehicle`、`import_boe` 等，只有启用中的管理员、录入员能调用；读数据要是启用中的用户（RLS）
+- `vehicle_locks`：锁车记录，一台车同时只能有一条 ACTIVE；RELEASED 是手动解锁、SOLD 是卖出后自动结束（`movements` 上的触发器 `close_lock_on_sale`）
+- 视图 `vehicle_stock`（每台车的库存和当前位置，带当前的锁车 `lock_*`）、`vehicle_lock_list`（锁车记录带车和位置）、`stock_report`、`stock_by_location`、`movement_log`
+- 写数据都通过函数：`submit_inbound`、`submit_sale`、`submit_transfer`、`void_movement`、`update_vehicle`、`import_boe`、`lock_vehicle`、`update_vehicle_lock`、`release_vehicle_lock` 等，只有启用中的管理员、录入员能调用；读数据要是启用中的用户（RLS）
 
 改了表、视图或函数以后重新生成 `src/lib/database.types.ts`。函数参数变了不能 `create or replace`，旧版挪到 `staging` schema 留底（不在接口上），新版放 `public`。
 

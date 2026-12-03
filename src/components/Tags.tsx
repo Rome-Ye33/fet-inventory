@@ -6,7 +6,10 @@ import {
   CATEGORY_COLOR,
   CATEGORY_LABEL,
   CUSTOMS_COLOR,
+  LOCK_STATUS_COLOR,
+  LOCK_STATUS_LABEL,
   MOVE_STATUS_LABEL,
+  PAYMENT_TYPE_COLOR,
   STOCK_STATUS_COLOR,
   STOCK_STATUS_LABEL,
 } from '../lib/labels'
@@ -47,6 +50,26 @@ export function MoveStatusTag({ value, reason }: V & { reason?: string | null })
     return reason ? <Tooltip title={trServer(reason)}>{tag}</Tooltip> : tag
   }
   return <Tag color="green">{t(MOVE_STATUS_LABEL[value] ?? value)}</Tag>
+}
+
+/** 锁车：锁给了哪个客户 */
+export function LockTag({ customer }: { customer?: string | null }) {
+  const t = useT()
+  return <Tag color="gold">{customer ? t('锁给 {who}', { who: customer }) : t('锁着')}</Tag>
+}
+
+/** 锁车记录的状态 */
+export function LockStatusTag({ value }: V) {
+  const t = useT()
+  if (!value) return null
+  return <Tag color={LOCK_STATUS_COLOR[value]}>{t(LOCK_STATUS_LABEL[value] ?? value)}</Tag>
+}
+
+/** 锁车的付款方式：全款 / 分期 / 挂账 */
+export function PaymentTypeTag({ value }: V) {
+  const t = useT()
+  if (!value) return null
+  return <Tag color={PAYMENT_TYPE_COLOR[value]}>{t(value)}</Tag>
 }
 
 /** 不计入库存（导入时核对不上的车） */

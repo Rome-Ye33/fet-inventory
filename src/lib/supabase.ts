@@ -19,6 +19,7 @@ export type Product = TableRow<'products'>
 export type Stock = ViewRow<'vehicle_stock'>
 export type Movement = ViewRow<'movement_log'>
 export type ReportRow = ViewRow<'stock_report'>
+export type LockRow = ViewRow<'vehicle_lock_list'>
 export type Invite = PublicSchema['Functions']['list_invites']['Returns'][number]
 
 type Page<T> = { data: T[] | null; error: { message: string } | null }

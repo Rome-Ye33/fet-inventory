@@ -33,6 +33,14 @@ export const MOVE_STATUS_LABEL: Record<string, string> = { ACTIVE: '有效', VOI
 /** 报关状态（数据库里直接存中文） */
 export const CUSTOMS_COLOR: Record<string, string> = { 已完税: 'green', 未缴纳: 'orange', 不详: 'default' }
 
+/** 锁车的付款方式（数据库里直接存中文） */
+export const PAYMENT_TYPES = ['全款', '分期', '挂账'] as const
+export const PAYMENT_TYPE_COLOR: Record<string, string> = { 全款: 'green', 分期: 'blue', 挂账: 'orange' }
+/** 锁车记录的状态（vehicle_locks.status） */
+export const LOCK_STATUS_LABEL: Record<string, string> = { ACTIVE: '锁着', RELEASED: '已解锁', SOLD: '已售出' }
+export const LOCK_STATUS_COLOR: Record<string, string> = { ACTIVE: 'gold', RELEASED: 'default', SOLD: 'blue' }
+export const CURRENCIES = ['GHS', 'USD'] as const
+
 export const LOCATION_KINDS = ['branch', 'warehouse', 'partner', 'other'] as const
 export const LOCATION_KIND_LABEL: Record<string, string> = {
   branch: '分部',

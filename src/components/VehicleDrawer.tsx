@@ -4,12 +4,12 @@ import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { errorText } from '../lib/errors'
-import { usd } from '../lib/format'
+import { usd, withCurrency } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { useRefData } from '../lib/refdata'
 import { supabase } from '../lib/supabase'
 import type { Movement, Stock } from '../lib/supabase'
-import { ActionTag, CategoryTag, CustomsTag, ExcludedTag, MoveStatusTag, StockStatusTag } from './Tags'
+import { ActionTag, CategoryTag, CustomsTag, ExcludedTag, LockTag, MoveStatusTag, PaymentTypeTag, StockStatusTag } from './Tags'
 import VoidButton from './VoidButton'
 
 /** 一台车的基本情况（录入页查到车以后、车辆详情里都用这个） */
@@ -46,6 +46,27 @@ export function VehicleInfo({ v, column }: { v: Stock; column?: number }) {
           ),
         },
         { key: 'loc', label: t('当前位置'), children: v.current_location },
+        ...(v.lock_id
+          ? [
+              {
+                key: 'lock',
+                label: t('锁车'),
+                span: 'filled' as const,
+                children: (
+                  <Space size={4} wrap>
+                    <LockTag customer={v.lock_customer} />
+                    {v.lock_salesperson && <span>{t('业务员')}：{v.lock_salesperson}</span>}
+                    <PaymentTypeTag value={v.lock_payment_type} />
+                    <span>
+                      {v.lock_paid ? t('给了') : t('还没给')}
+                      {v.lock_amount != null ? ` ${withCurrency(v.lock_amount, v.lock_currency)}` : ''}
+                    </span>
+                    {v.lock_remark && <span className="hint">{v.lock_remark}</span>}
+                  </Space>
+                ),
+              },
+            ]
+          : []),
         { key: 'qty', label: t('库存 / 入库数量'), children: qty },
         { key: 'customs', label: t('报关状态'), children: <CustomsTag value={v.customs_status} /> },
         { key: 'bonded', label: t('保税仓 BOE 号'), children: v.bonded_boe_no ? <Typography.Text copyable>{v.bonded_boe_no}</Typography.Text> : '' },

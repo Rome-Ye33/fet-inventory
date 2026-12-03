@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import LinkButton from '../components/LinkButton'
 import { ActionTag, MoveStatusTag } from '../components/Tags'
+import LockPanel from '../components/LockPanel'
 import VehicleDrawer, { VehicleInfo } from '../components/VehicleDrawer'
 import VinSearch from '../components/VinSearch'
 import VoidButton from '../components/VoidButton'
@@ -317,6 +318,15 @@ function OutForm({ kind, opDate, done }: Ctx & { kind: 'sale' | 'transfer' }) {
             />
           )}
           {blocked && <Alert style={{ marginTop: 8 }} type="error" showIcon title={blocked} />}
+          {row.lock_id && !blocked && (
+            <Alert
+              style={{ marginTop: 8 }}
+              type="warning"
+              showIcon
+              title={t('这台车锁给了 {who}', { who: row.lock_customer ?? '' })}
+              description={kind === 'sale' ? t('卖出后锁车记录会自动结束') : undefined}
+            />
+          )}
         </div>
       )}
       {notFound && <Alert style={{ marginBottom: 16 }} type="info" showIcon title={t('还没有找到这台车，可以从下拉里选，或者先去入库')} />}
@@ -498,7 +508,7 @@ function RecentMoves({ refreshKey, onOpen }: { refreshKey: number; onOpen: (vin:
 
 // ---------------- 页面 ----------------
 
-const TABS = ['inbound', 'sale', 'transfer', 'void'] as const
+const TABS = ['inbound', 'sale', 'transfer', 'lock', 'void'] as const
 
 export default function EntryPage() {
   const t = useT()
@@ -511,6 +521,8 @@ export default function EntryPage() {
   const isToday = opDate === todayAccra()
   const done = useCallback(() => setRefreshKey((k) => k + 1), [])
   const ctx = useMemo(() => ({ opDate, done }), [opDate, done])
+  // 锁车页签有自己的列表，列比较多，占满整行
+  const wide = tab === 'lock'
 
   return (
     <div>
@@ -533,7 +545,7 @@ export default function EntryPage() {
       </div>
       {!isToday && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={t('注意：现在录入的业务日期是 {date}，不是今天', { date: opDate })} />}
       <Row gutter={[16, 16]}>
-        <Col xs={24} xl={14}>
+        <Col xs={24} xl={wide ? 24 : 14}>
           <Card>
             <Tabs
               activeKey={tab}
@@ -543,14 +555,17 @@ export default function EntryPage() {
                 { key: 'inbound', label: t('入库'), children: <InboundForm {...ctx} /> },
                 { key: 'sale', label: t('销售'), children: <OutForm kind="sale" {...ctx} /> },
                 { key: 'transfer', label: t('调拨'), children: <OutForm kind="transfer" {...ctx} /> },
+                { key: 'lock', label: t('锁车'), children: <LockPanel done={done} onOpen={setDrawerVin} /> },
                 { key: 'void', label: t('作废'), children: <VoidPanel done={done} /> },
               ]}
             />
           </Card>
         </Col>
-        <Col xs={24} xl={10}>
-          <RecentMoves refreshKey={refreshKey} onOpen={setDrawerVin} />
-        </Col>
+        {!wide && (
+          <Col xs={24} xl={10}>
+            <RecentMoves refreshKey={refreshKey} onOpen={setDrawerVin} />
+          </Col>
+        )}
       </Row>
       <VehicleDrawer vin={drawerVin} onClose={() => setDrawerVin(null)} onChanged={done} />
     </div>
